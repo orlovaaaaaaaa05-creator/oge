@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Быстрый чекап: Русский + Математика</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #1a1f3a 0%, #2d3561 100%);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    background: #fff;
+    color: #1a1f3a;
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 720px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  h1 { font-size: 28px; margin-bottom: 12px; }
+  h2 { font-size: 22px; margin-bottom: 20px; color: #2d3561; }
+  p { line-height: 1.6; margin-bottom: 16px; }
+  .progress-bar {
+    height: 8px;
+    background: #e0e4f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 20px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4a6cf7, #6a8cff);
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+  .question {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    background: #f5f7fb;
+    border: 2px solid transparent;
+    padding: 14px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    font-size: 16px;
+  }
+  .option:hover { background: #e8edfa; border-color: #4a6cf7; }
+  .option.correct { background: #d4f5d4; border-color: #2ecc71; }
+  .option.wrong { background: #fde0e0; border-color: #e74c3c; }
+  .btn {
+    background: linear-gradient(90deg, #4a6cf7, #6a8cff);
+    color: #fff;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: transform 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .counter { color: #7a82a6; font-size: 14px; margin-bottom: 10px; }
+  .result-card {
+    background: #f5f7fb;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 10px;
+  }
+  .result-card.bad { background: #fff3f3; border-left: 4px solid #e74c3c; }
+  .result-card.good { background: #f0faf0; border-left: 4px solid #2ecc71; }
+  .topic-title { font-weight: 700; margin-bottom: 6px; }
+  .score {
+    font-size: 48px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #4a6cf7, #6a8cff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 10px 0;
+  }
+  .hidden { display: none; }
+  .section-label {
+    display: inline-block;
+    background: #4a6cf7;
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- СТАРТ -->
+  <div id="start-screen">
+    <h1>🚀 Быстрый чекап навыков</h1>
+    <p>20 заданий: 10 по русскому языку и 10 по математике. Это не экзамен — мы просто найдём точки роста и подскажем, что подтянуть.</p>
+    <p>⏱ Займёт минут 10. Поехали?</p>
+    <button class="btn" onclick="startQuiz()">Начать тест</button>
+  </div>
+
+  <!-- ВОПРОСЫ -->
+  <div id="quiz-screen" class="hidden">
+    <div class="counter" id="counter">Вопрос 1 из 20</div>
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+    <span class="section-label" id="section-label">Русский язык</span>
+    <div class="question" id="question"></div>
+    <div class="options" id="options"></div>
+    <button class="btn hidden" id="next-btn" onclick="nextQuestion()">Дальше →</button>
+  </div>
+
+  <!-- РЕЗУЛЬТАТ -->
+  <div id="result-screen" class="hidden">
+    <h1>🎉 Готово!</h1>
+    <div class="score" id="final-score">0 / 20</div>
+    <p id="verdict"></p>
+    <h2>📊 Что подтянуть</h2>
+    <div id="recommendations"></div>
+    <button class="btn" onclick="location.reload()">Пройти ещё раз</button>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  // РУССКИЙ ЯЗЫК
+  { section: "Русский язык", topic: "Орфоэпия (ударения)",
+    q: "В каком слове ударение падает на второй слог?",
+    opts: ["ЗвонИт", "КаталОг", "КрасивЕе", "ЖалюзИ"], correct: 1,
+    tip: "Повтори словарные ударения: звонИт, каталОг, жалюзИ, красивЕе. Заведи карточки — работает." },
+
+  { section: "Русский язык", topic: "Орфография (приставки ПРИ/ПРЕ)",
+    q: "В каком слове на месте пропуска пишется И?",
+    opts: ["Пр..морский", "Пр..красный", "Пр..школьный", "Пр..одолеть"], correct: 2,
+    tip: "ПРИ = приближение, присоединение, близость к чему-то (пришкольный = около школы). ПРЕ = очень или пере-." },
+
+  { section: "Русский язык", topic: "Пунктуация (запятые в сложном предложении)",
+    q: "В каком предложении нужна запятая?",
+    opts: ["Он читал и писал", "Ветер дул и деревья качались", "Мы пели и танцевали", "Дождь шёл и было холодно"], correct: 1,
+    tip: "Запятая ставится между частями сложного предложения, если в каждой есть своя грамматическая основа. Ищи подлежащее + сказуемое." },
+
+  { section: "Русский язык", topic: "Лексика (переносное значение)",
+    q: "Где слово «звёздный» употреблено в переносном значении?",
+    opts: ["Звёздное небо", "Звёздный час", "Звёздная пыль", "Звёздный свет"], correct: 1,
+    tip: "Переносное значение = сравнение, образ. «Звёздный час» — момент славы, не про настоящие звёзды." },
+
+  { section: "Русский язык", topic: "Словообразование",
+    q: "В каком слове все согласные звуки глухие?",
+    opts: ["Пруд", "Сказка", "Футбол", "Нос"], correct: 1,
+    tip: "Считай звуки, а не буквы: в «сказка» [с][к][а][с][к][а] — все согласные глухие. В «пруд» [д] звонкий." },
+
+  { section: "Русский язык", topic: "Синтаксис (грамматическая основа)",
+    q: "Найди грамматическую основу: «В осеннем лесу тихо падали жёлтые листья».",
+    opts: ["В лесу тихо", "Листья падали", "В осеннем лесу падали", "Жёлтые листья"], correct: 1,
+    tip: "Основа = подлежащее + сказуемое. Кто/что? — листья. Что делали? — падали. Остальное — второстепенные члены." },
+
+  { section: "Русский язык", topic: "Пунктуация (прямая речь)",
+    q: "Какая схема верная для: «Пора домой, — сказала мама»?",
+    opts: ["«П, — а.»", "– П, — а.", "А: «П».", "«П», — а."], correct: 1,
+    tip: "Если слова автора после прямой речи и стоят в конце — схема: «П, — а.» Тире обязательно." },
+
+  { section: "Русский язык", topic: "Стили речи",
+    q: "Какой стиль воздействует на читателя и убеждает его?",
+    opts: ["Научный", "Публицистический", "Художественный", "Официально-деловой"], correct: 1,
+    tip: "Публицистика = статьи, выступления, репортажи. Её цель — убедить, призвать, взволновать." },
+
+  { section: "Русский язык", topic: "Средства выразительности",
+    q: "Что такое метафора?",
+    opts: ["Перенос значения на основе сходства", "Скрытое сравнение", "Преувеличение", "Противопоставление"], correct: 0,
+    tip: "Метафора = скрытое сравнение, перенос смысла. «Золотая осень» — осень как золото. Гипербола — преувеличение, антитеза — противопоставление." },
+
+  { section: "Русский язык", topic: "Нормы речи (паронимы)",
+    q: "В каком варианте ошибка?",
+    opts: ["Оплатить проезд", "Скучать по друзьям", "Более красивее", "Заняться спортом"], correct: 2,
+    tip: "«Более красивее» — двойная сравнительная степень, так нельзя. Правильно: «более красивая» или «красивее»." },
+
+  // МАТЕМАТИКА
+  { section: "Математика", topic: "Действия с дробями",
+    q: "Чему равно: 1/3 + 1/6?",
+    opts: ["2/9", "1/2", "2/6", "1/3"], correct: 1,
+    tip: "Приведи к общему знаменателю: 1/3 = 2/6. Тогда 2/6 + 1/6 = 3/6 = 1/2. Повтори тему «обычные дроби»." },
+
+  { section: "Математика", topic: "Проценты",
+    q: "Сколько процентов составляет 15 от 60?",
+    opts: ["15%", "20%", "25%", "30%"], correct: 2,
+    tip: "Формула: (часть / целое) × 100%. Здесь: 15/60 × 100% = 25%. Запомни базовую схему — она везде." },
+
+  { section: "Математика", topic: "Пропорции",
+    q: "Реши пропорцию: 4 / x = 8 / 10",
+    opts: ["2", "5", "8", "3,2"], correct: 1,
+    tip: "Основное свойство пропорции: крест-накрест. 4 × 10 = 8 × x → x = 40/8 = 5." },
+
+  { section: "Математика", topic: "Линейные уравнения",
+    q: "Реши: 3x − 7 = 14",
+    opts: ["x = 3", "x = 7", "x = 21", "x = 5"], correct: 1,
+    tip: "Переносим: 3x = 14 + 7 = 21. Делим: x = 21/3 = 7. Алгоритм: собери иксы слева, числа справа." },
+
+  { section: "Математика", topic: "Неравенства",
+    q: "Реши: 2x + 4 > 10",
+    opts: ["x > 3", "x < 3", "x > 7", "x > 5"], correct: 0,
+    tip: "2x > 10 − 4 → 2x > 6 → x > 3. Важно: при умножении/делении на отрицательное число знак меняется." },
+
+  { section: "Математика", topic: "Функции и графики",
+    q: "Как выглядит график y = 2x + 1?",
+    opts: ["Парабола", "Прямая", "Гипербола", "Окружность"], correct: 1,
+    tip: "y = kx + b — это всегда прямая. k — наклон, b — сдвиг по оси Y. Квадратичная — парабола." },
+
+  { section: "Математика", topic: "Арифметическая прогрессия",
+    q: "Найди 5-й член прогрессии: 3, 7, 11, ...",
+    opts: ["15", "19", "17", "21"], correct: 1,
+    tip: "Разность d = 7 − 3 = 4. Формула: aₙ = a₁ + (n−1)d = 3 + 4·4 = 19. Или просто продолжай ряд." },
+
+  { section: "Математика", topic: "Геометрия (углы треугольника)",
+    q: "Сумма углов треугольника равна:",
+    opts: ["90°", "180°", "270°", "360°"], correct: 1,
+    tip: "База геометрии: сумма углов треугольника = 180°. Выучи как таблицу умножения." },
+
+  { section: "Математика", topic: "Вероятность",
+    q: "В мешке 3 красных и 7 синих шаров. Вероятность вытащить красный?",
+    opts: ["0,3", "0,7", "0,5", "0,1"], correct: 0,
+    tip: "P = благоприятные / все = 3 / (3+7) = 3/10 = 0,3. Всегда сначала считай общее количество." },
+
+  { section: "Математика", topic: "Текстовые задачи",
+    q: "Поезд прошёл 240 км за 3 часа. Его скорость?",
+    opts: ["60 км/ч", "80 км/ч", "120 км/ч", "720 км/ч"], correct: 1,
+    tip: "v = S / t = 240 / 3 = 80 км/ч. Запомни треугольник: S = v·t, v = S/t, t = S/v." }
+];
+
+let current = 0;
+let score = 0;
+const mistakes = {}; // topic -> tip
+
+function startQuiz() {
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('quiz-screen').classList.remove('hidden');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('counter').textContent = `Вопрос ${current + 1} из ${questions.length}`;
+  document.getElementById('progress').style.width = ((current) / questions.length * 100) + '%';
+  document.getElementById('section-label').textContent = q.section;
+  document.getElementById('question').textContent = q.q;
+  document.getElementById('next-btn').classList.add('hidden');
+
+  const optsEl = document.getElementById('options');
+  optsEl.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(i, btn);
+    optsEl.appendChild(btn);
+  });
+}
+
+function selectAnswer(idx, btn) {
+  const q = questions[current];
+  const allBtns = document.querySelectorAll('.option');
+  allBtns.forEach(b => b.onclick = null);
+
+  if (idx === q.correct) {
+    btn.classList.add('correct');
+    score++;
+  } else {
+    btn.classList.add('wrong');
+    allBtns[q.correct].classList.add('correct');
+    mistakes[q.topic] = q.tip;
+  }
+
+  document.getElementById('next-btn').classList.remove('hidden');
+  document.getElementById('next-btn').textContent = (current === questions.length - 1) ? 'Показать результат' : 'Дальше →';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('quiz-screen').classList.add('hidden');
+  document.getElementById('result-screen').classList.remove('hidden');
+  document.getElementById('final-score').textContent = `${score} / ${questions.length}`;
+
+  let verdict = '';
+  const pct = score / questions.length;
+  if (pct === 1) verdict = '🔥 Идеально! Ты монстр, так держать!';
+  else if (pct >= 0.8) verdict = '💪 Отличный результат! Пара тем на шлифовку — и будет топ.';
+  else if (pct >= 0.5) verdict = '👍 Хорошая база. Есть над чем поработать — смотри ниже.';
+  else verdict = '🌱 Не переживай, это только старт. Пройди по рекомендациям — подтянешь за неделю.';
+  document.getElementById('verdict').textContent = verdict;
+
+  const recs = document.getElementById('recommendations');
+  recs.innerHTML = '';
+
+  if (Object.keys(mistakes).length === 0) {
+    recs.innerHTML = '<div class="result-card good"><div class="topic-title">✨ Ошибок нет!</div><p>Ты справился со всеми темами. Можешь брать сложные задачи для прокачки.</p></div>';
+  } else {
+    Object.entries(mistakes).forEach(([topic, tip]) => {
+      const card = document.createElement('div');
+      card.className = 'result-card bad';
+      card.innerHTML = `<div class="topic-title">📚 ${topic}</div><p>${tip}</p>`;
+      recs.appendChild(card);
+    });
+  }
+}
+</script>
+</body>
+</html>
